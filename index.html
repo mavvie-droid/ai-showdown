@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Ultimate AI Showdown</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --border:rgba(255,255,255,0.08);
+  --text:#fff;--dim:rgba(255,255,255,0.35);--desc:rgba(255,255,255,0.5);
+  --r1:#00D4FF;--r2:#A855F7;--r3:#FF3B8B;--r4:#FFD700;
+  --line:rgba(255,255,255,0.07);
+}
+body{
+  background:radial-gradient(ellipse at 50% 40%,#131315 0%,#0a0a0a 65%);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  min-height:100vh;overflow-x:hidden;
+}
+
+/* ── Header ── */
+.header{text-align:center;padding:36px 20px 8px}
+.header h1{
+  font-size:2.6rem;font-weight:800;letter-spacing:3px;
+  background:linear-gradient(135deg,#FFE44D,#FFD700,#FFEA00,#FFD700,#FFE44D);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 30px rgba(255,215,0,.15));
+}
+.header::after{
+  content:'';display:block;width:240px;height:2px;margin:14px auto 0;border-radius:2px;
+  background:linear-gradient(to right,var(--r1),var(--r2),var(--r3),var(--r4));
+  box-shadow:0 0 12px rgba(168,85,247,.2);
+}
+.hint{
+  text-align:center;color:var(--dim);font-size:.78rem;padding:10px 0 4px;
+  letter-spacing:1px;transition:opacity .5s;
+}
+.hint.gone{opacity:0}
+
+/* ── Bracket ── */
+.bracket-wrap{position:relative;max-width:1300px;margin:16px auto;padding:0 20px;overflow-x:auto}
+.bracket{
+  display:grid;
+  grid-template-columns:1.4fr .001fr .001fr .001fr .001fr .001fr 1.4fr;
+  min-height:700px;
+  transition:grid-template-columns .5s ease;
+}
+.round{
+  display:flex;flex-direction:column;padding:0 12px;
+  overflow:hidden;min-width:0;
+  transition:padding .4s ease,opacity .4s ease;
+}
+.round.col-collapsed{padding:0;opacity:0;pointer-events:none}
+
+.round-hdr{
+  text-align:center;font-size:.6rem;font-weight:700;
+  letter-spacing:2.5px;text-transform:uppercase;
+  padding:5px 14px;margin:0 auto 10px;width:fit-content;
+  border-radius:8px;transition:opacity .4s;white-space:nowrap;
+}
+.round-hdr.hdr-hidden{opacity:0}
+.round[data-round="1"] .round-hdr{color:var(--r1);background:rgba(0,212,255,.04);border:1px solid rgba(0,212,255,.1)}
+.round[data-round="2"] .round-hdr{color:var(--r2);background:rgba(168,85,247,.04);border:1px solid rgba(168,85,247,.1)}
+.round[data-round="3"] .round-hdr{color:var(--r3);background:rgba(255,59,139,.04);border:1px solid rgba(255,59,139,.1)}
+.round[data-round="4"] .round-hdr{color:var(--r4);background:rgba(255,215,0,.04);border:1px solid rgba(255,215,0,.1)}
+
+.matchups{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:0}
+
+/* ── Matchup Card ── */
+.matchup{
+  background:rgba(255,255,255,.03);border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;transition:all .4s ease;position:relative;
+}
+.matchup.mhidden{opacity:0;pointer-events:none;transform:scale(.92)}
+
+/* Colored left accent border per round */
+.round[data-round="1"] .matchup{border-left:3px solid rgba(0,212,255,.35)}
+.round[data-round="2"] .matchup{border-left:3px solid rgba(168,85,247,.35)}
+.round[data-round="3"] .matchup{border-left:3px solid rgba(255,59,139,.35)}
+.round[data-round="4"] .matchup{border-left:3px solid rgba(255,215,0,.35)}
+
+.option{
+  padding:14px 16px;cursor:pointer;transition:all .2s;position:relative;
+}
+.option+.option{border-top:1px solid rgba(255,255,255,.05)}
+.option .name{font-size:.9rem;font-weight:600;line-height:1.3}
+.option .desc{font-size:.72rem;color:var(--desc);margin-top:2px;line-height:1.3}
+
+/* Hover lift */
+.option:not(.empty):not(.loser):hover{
+  transform:translateY(-1px);
+  box-shadow:0 3px 10px rgba(0,0,0,.25);
+}
+
+/* ── VS pill per round ── */
+.vs{
+  text-align:center;font-size:.55rem;font-weight:800;
+  letter-spacing:3px;padding:4px 0;
+}
+.round[data-round="1"] .vs{color:rgba(0,212,255,.5);background:rgba(0,212,255,.06)}
+.round[data-round="2"] .vs{color:rgba(168,85,247,.5);background:rgba(168,85,247,.06)}
+.round[data-round="3"] .vs{color:rgba(255,59,139,.5);background:rgba(255,59,139,.06)}
+.round[data-round="4"] .vs{color:rgba(255,215,0,.5);background:rgba(255,215,0,.06)}
+
+/* Empty slots */
+.option.empty{cursor:default;min-height:38px;display:flex;align-items:center;padding:8px 12px}
+.option.empty .name{color:var(--dim);font-weight:400;font-style:italic;font-size:.72rem}
+.option.empty .desc{display:none}
+
+/* ── Pulse glow per round until decided ── */
+@keyframes pulse1{0%,100%{border-color:rgba(0,212,255,.12);box-shadow:0 0 0 rgba(0,212,255,0)}50%{border-color:rgba(0,212,255,.4);box-shadow:0 0 12px rgba(0,212,255,.08)}}
+@keyframes pulse2{0%,100%{border-color:rgba(168,85,247,.12);box-shadow:0 0 0 rgba(168,85,247,0)}50%{border-color:rgba(168,85,247,.4);box-shadow:0 0 12px rgba(168,85,247,.08)}}
+@keyframes pulse3{0%,100%{border-color:rgba(255,59,139,.12);box-shadow:0 0 0 rgba(255,59,139,0)}50%{border-color:rgba(255,59,139,.4);box-shadow:0 0 12px rgba(255,59,139,.08)}}
+@keyframes pulse4{0%,100%{border-color:rgba(255,215,0,.12);box-shadow:0 0 0 rgba(255,215,0,0)}50%{border-color:rgba(255,215,0,.4);box-shadow:0 0 12px rgba(255,215,0,.08)}}
+.round[data-round="1"] .matchup.pulsing{animation:pulse1 2s ease-in-out infinite}
+.round[data-round="2"] .matchup.pulsing{animation:pulse2 2s ease-in-out infinite}
+.round[data-round="3"] .matchup.pulsing{animation:pulse3 2s ease-in-out infinite}
+.round[data-round="4"] .matchup.pulsing{animation:pulse4 2s ease-in-out infinite}
+
+/* ── Round-colored hovers ── */
+.round[data-round="1"] .option:not(.empty):hover{background:rgba(0,212,255,.07)}
+.round[data-round="2"] .option:not(.empty):hover{background:rgba(168,85,247,.07)}
+.round[data-round="3"] .option:not(.empty):hover{background:rgba(255,59,139,.07)}
+.round[data-round="4"] .option:not(.empty):hover{background:rgba(255,215,0,.07)}
+
+/* ── Winner / Loser states ── */
+.round[data-round="1"] .option.winner{background:rgba(0,212,255,.1)}
+.round[data-round="1"] .option.winner .name{color:var(--r1)}
+.round[data-round="2"] .option.winner{background:rgba(168,85,247,.1)}
+.round[data-round="2"] .option.winner .name{color:var(--r2)}
+.round[data-round="3"] .option.winner{background:rgba(255,59,139,.1)}
+.round[data-round="3"] .option.winner .name{color:var(--r3)}
+.round[data-round="4"] .option.winner{background:rgba(255,215,0,.1)}
+.round[data-round="4"] .option.winner .name{color:var(--r4)}
+.option.loser{opacity:.28}
+
+.round[data-round="1"] .matchup.decided{border-color:rgba(0,212,255,.15)}
+.round[data-round="2"] .matchup.decided{border-color:rgba(168,85,247,.15)}
+.round[data-round="3"] .matchup.decided{border-color:rgba(255,59,139,.15)}
+.round[data-round="4"] .matchup.decided{border-color:rgba(255,215,0,.2);box-shadow:0 0 24px rgba(255,215,0,.06)}
+
+/* ── Championship card: visually distinct ── */
+.round[data-round="4"] .matchup{
+  background:rgba(255,215,0,.03);border:1px solid rgba(255,215,0,.15);
+  border-left:3px solid rgba(255,215,0,.4);border-radius:16px;
+}
+.round[data-round="4"] .matchup .option{padding:14px 14px}
+.round[data-round="4"] .matchup .option .name{font-size:.9rem}
+.round[data-round="4"] .matchup .option .desc{font-size:.7rem}
+
+/* ── SVG Connectors ── */
+.connector-svg{position:absolute;top:0;left:0;pointer-events:none;z-index:1}
+.connector-svg path{fill:none;stroke:var(--line);stroke-width:1.5;transition:stroke .3s,stroke-width .3s}
+.connector-svg path.active{stroke-width:2}
+.connector-svg path.active.c1{stroke:rgba(0,212,255,.25)}
+.connector-svg path.active.c2{stroke:rgba(168,85,247,.25)}
+.connector-svg path.active.c3{stroke:rgba(255,59,139,.25)}
+.connector-svg path.active.c4{stroke:rgba(255,215,0,.25)}
+
+/* ── Champion Overlay ── */
+.champ-overlay{
+  position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:500;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.85);backdrop-filter:blur(8px);
+  opacity:0;pointer-events:none;transition:opacity .5s ease;
+}
+.champ-overlay.visible{opacity:1;pointer-events:auto}
+.champ-inner{
+  text-align:center;transform:scale(.8);transition:transform .6s cubic-bezier(.34,1.56,.64,1);
+}
+.champ-overlay.visible .champ-inner{transform:scale(1)}
+.champ-label{font-size:1rem;letter-spacing:5px;text-transform:uppercase;color:var(--r4);font-weight:700}
+.champ-name{
+  font-size:3.2rem;font-weight:800;color:var(--r4);
+  text-shadow:0 0 60px rgba(255,215,0,.35),0 0 120px rgba(255,215,0,.15);
+  margin-top:12px;
+}
+.champ-desc{color:var(--desc);font-size:1rem;margin-top:6px}
+.champ-actions{display:flex;gap:14px;justify-content:center;margin-top:28px}
+.champ-actions button{
+  padding:12px 28px;border-radius:12px;font-size:.9rem;font-weight:600;
+  cursor:pointer;transition:all .2s;font-family:inherit;border:1px solid;
+}
+.champ-share{background:rgba(255,215,0,.12);color:var(--r4);border-color:rgba(255,215,0,.3)!important}
+.champ-share:hover{background:rgba(255,215,0,.2);border-color:rgba(255,215,0,.5)!important}
+.champ-close{background:rgba(255,255,255,.06);color:var(--text);border-color:rgba(255,255,255,.12)!important}
+.champ-close:hover{background:rgba(255,255,255,.1)}
+
+/* ── Controls ── */
+.controls{display:flex;justify-content:center;gap:14px;padding:16px 20px 32px}
+.controls button{
+  padding:10px 22px;border-radius:10px;border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:.82rem;
+  font-weight:600;cursor:pointer;transition:all .2s;font-family:inherit;
+}
+.controls button:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)}
+.share-btn{border-color:rgba(255,215,0,.25)!important;color:var(--r4)!important}
+.share-btn:hover{background:rgba(255,215,0,.08)!important;border-color:rgba(255,215,0,.4)!important}
+.share-btn.copied{background:rgba(255,215,0,.15)!important}
+
+/* ── Confetti ── */
+#confetti{position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:1000;display:none}
+
+/* ── Animations ── */
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.just-picked{animation:pop .25s ease}
+.just-advanced{animation:fadeIn .35s ease}
+
+/* ── Scroll hint ── */
+.scroll-hint{display:none;text-align:center;color:var(--dim);font-size:.72rem;padding:4px;letter-spacing:1px}
+@media(max-width:1060px){.scroll-hint{display:block}.header h1{font-size:1.8rem}}
+
+/* ── Mobile layout ── */
+@media(max-width:768px){
+  .scroll-hint{display:none!important}
+  .header h1{font-size:1.6rem;letter-spacing:1px}
+  .header::after{width:160px}
+  .bracket-wrap{padding:0 12px;overflow-x:hidden}
+  .bracket{
+    display:flex!important;flex-direction:column;gap:20px;
+    min-height:auto;min-width:auto;
+  }
+  /* Reorder: R1-Left, R1-Right, R2-Left, R2-Right, R3-Left, R3-Right, Finals */
+  .round:nth-child(1){order:1}
+  .round:nth-child(7){order:2}
+  .round:nth-child(2){order:3}
+  .round:nth-child(6){order:4}
+  .round:nth-child(3){order:5}
+  .round:nth-child(5){order:6}
+  .round:nth-child(4){order:7}
+  .round{padding:0!important;opacity:1!important}
+  .round.col-collapsed{display:none}
+  /* Hide duplicate right-side round headers */
+  .round:nth-child(5) .round-hdr,
+  .round:nth-child(6) .round-hdr,
+  .round:nth-child(7) .round-hdr{display:none}
+  .matchups{gap:10px}
+  .matchup.mhidden{display:none}
+  .connector-svg{display:none}
+  .option{padding:16px}
+  .option .name{font-size:1rem}
+  .option .desc{font-size:.78rem}
+  .controls{padding:12px 16px 40px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>THE ULTIMATE AI SHOWDOWN</h1>
+</div>
+<div class="hint" id="hint">Pick your favorite in each matchup</div>
+<div class="scroll-hint">Scroll sideways to see the full bracket</div>
+
+<div class="bracket-wrap" id="wrap">
+  <div class="bracket" id="bracket"></div>
+  <svg class="connector-svg" id="svg"></svg>
+</div>
+
+<div class="champ-overlay" id="champ">
+  <div class="champ-inner">
+    <div class="champ-label">YOUR CHAMPION</div>
+    <div class="champ-name" id="champName"></div>
+    <div class="champ-desc" id="champDesc"></div>
+    <div class="champ-actions">
+      <button class="champ-share" onclick="share()">Share Results</button>
+      <button class="champ-close" onclick="closeChamp()">Back to Bracket</button>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button onclick="doReset()">Start Over</button>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+// ════════════════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════════════════
+const ITEMS = [
+  { name: 'Vibe Coding',          desc: 'Describe it, AI builds it' },
+  { name: 'Git Integration',      desc: 'AI handles commits & PRs' },
+  { name: 'Terminal Access',      desc: 'AI runs your commands' },
+  { name: 'Memory',               desc: 'AI remembers across chats' },
+  { name: 'Voice Mode',           desc: 'Talk instead of type' },
+  { name: 'Prompt Caching',       desc: 'Faster repeated tasks' },
+  { name: 'Background Agents',    desc: 'AI works while you sleep' },
+  { name: 'Image Understanding',  desc: 'AI sees your screenshots' },
+  { name: '1M Context',           desc: 'Never loses your project' },
+  { name: 'Slash Commands',       desc: 'Custom AI shortcuts' },
+  { name: 'Extended Thinking',    desc: 'AI thinks deeply first' },
+  { name: 'System Instructions',  desc: 'Permanent rules for AI' },
+  { name: 'Agentic Coding',       desc: 'AI edits your whole codebase' },
+  { name: 'MCP Servers',          desc: 'AI plugs into all your apps' },
+  { name: 'Auto Mode',            desc: 'AI works without asking' },
+  { name: 'Code Review',          desc: 'AI catches bugs early' },
+];
+
+const R1 = [[0,1],[2,3],[4,5],[6,7],[8,9],[10,11],[12,13],[14,15]];
+
+const COLS = [
+  { ids: ['r1m0','r1m1','r1m2','r1m3'], round: 1, label: 'THE LINEUP' },
+  { ids: ['r2m0','r2m1'],               round: 2, label: 'ELITE 8' },
+  { ids: ['r3m0'],                       round: 3, label: 'FINAL 4' },
+  { ids: ['final'],                      round: 4, label: 'FINALS' },
+  { ids: ['r3m1'],                       round: 3, label: 'FINAL 4' },
+  { ids: ['r2m2','r2m3'],               round: 2, label: 'ELITE 8' },
+  { ids: ['r1m4','r1m5','r1m6','r1m7'], round: 1, label: 'THE LINEUP' },
+];
+
+// Target column widths when visible
+const COL_WIDTHS = [1.4, 1.1, .9, .8, .9, 1.1, 1.4];
+
+const FEEDS = {
+  r1m0:{to:'r2m0',pos:'top'},  r1m1:{to:'r2m0',pos:'bot'},
+  r1m2:{to:'r2m1',pos:'top'},  r1m3:{to:'r2m1',pos:'bot'},
+  r1m4:{to:'r2m2',pos:'top'},  r1m5:{to:'r2m2',pos:'bot'},
+  r1m6:{to:'r2m3',pos:'top'},  r1m7:{to:'r2m3',pos:'bot'},
+  r2m0:{to:'r3m0',pos:'top'},  r2m1:{to:'r3m0',pos:'bot'},
+  r2m2:{to:'r3m1',pos:'top'},  r2m3:{to:'r3m1',pos:'bot'},
+  r3m0:{to:'final',pos:'top'}, r3m1:{to:'final',pos:'bot'},
+};
+
+const MATCH_FEEDERS = {
+  r2m0: ['r1m0','r1m1'], r2m1: ['r1m2','r1m3'],
+  r2m2: ['r1m4','r1m5'], r2m3: ['r1m6','r1m7'],
+  r3m0: ['r2m0','r2m1'], r3m1: ['r2m2','r2m3'],
+  final: ['r3m0','r3m1'],
+};
+
+const BCONNS = [
+  ['r1m0','r1m1','r2m0',1], ['r1m2','r1m3','r2m1',1],
+  ['r2m0','r2m1','r3m0',2],
+  ['r1m4','r1m5','r2m2',1], ['r1m6','r1m7','r2m3',1],
+  ['r2m2','r2m3','r3m1',2],
+];
+const SCONNS = [
+  ['r3m0','final','left',3], ['r3m1','final','right',3],
+];
+
+// ════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════
+const mItems = {};
+const wins = {};
+let hintDismissed = false;
+
+R1.forEach((pair, i) => { mItems[`r1m${i}`] = [...pair]; });
+['r2m0','r2m1','r2m2','r2m3','r3m0','r3m1','final'].forEach(id => { mItems[id] = [null, null]; });
+
+// ════════════════════════════════════════════════════════
+// BUILD DOM
+// ════════════════════════════════════════════════════════
+function build() {
+  const bracket = document.getElementById('bracket');
+  bracket.innerHTML = '';
+
+  COLS.forEach((col, ci) => {
+    const rd = document.createElement('div');
+    rd.className = 'round';
+    rd.dataset.round = col.round;
+    rd.dataset.colIdx = ci;
+
+    const hdr = document.createElement('div');
+    hdr.className = 'round-hdr';
+    hdr.id = 'hdr-' + ci;
+    hdr.textContent = col.label;
+    rd.appendChild(hdr);
+
+    const mc = document.createElement('div');
+    mc.className = 'matchups';
+
+    col.ids.forEach(mid => {
+      const card = document.createElement('div');
+      card.className = 'matchup';
+      card.id = 'M-' + mid;
+      card.dataset.match = mid;
+
+      card.appendChild(makeOpt(mid, 'top'));
+
+      const vs = document.createElement('div');
+      vs.className = 'vs';
+      vs.textContent = 'VS';
+      card.appendChild(vs);
+
+      card.appendChild(makeOpt(mid, 'bot'));
+      mc.appendChild(card);
+    });
+
+    rd.appendChild(mc);
+    bracket.appendChild(rd);
+  });
+}
+
+function makeOpt(mid, pos) {
+  const el = document.createElement('div');
+  el.className = 'option';
+  el.id = `O-${mid}-${pos}`;
+  el.setAttribute('role', 'button');
+  el.setAttribute('tabindex', '0');
+
+  const n = document.createElement('div');
+  n.className = 'name';
+  const d = document.createElement('div');
+  d.className = 'desc';
+  el.appendChild(n);
+  el.appendChild(d);
+
+  el.addEventListener('click', () => pick(mid, pos));
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(mid, pos); } });
+  return el;
+}
+
+// ════════════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════════════
+function render() {
+  for (const mid in mItems) {
+    const items = mItems[mid];
+    const card = document.getElementById('M-' + mid);
+    const w = wins[mid];
+    card.classList.toggle('decided', !!w);
+    const isHidden = card.classList.contains('mhidden');
+    card.classList.toggle('pulsing', !w && !isHidden);
+
+    ['top','bot'].forEach((pos, i) => {
+      const opt = document.getElementById(`O-${mid}-${pos}`);
+      const idx = items[i];
+      const nm = opt.querySelector('.name');
+      const ds = opt.querySelector('.desc');
+
+      if (idx !== null && idx !== undefined) {
+        nm.textContent = ITEMS[idx].name;
+        ds.textContent = ITEMS[idx].desc;
+        ds.style.display = '';
+        opt.classList.remove('empty');
+        opt.classList.toggle('winner', w === pos);
+        opt.classList.toggle('loser', !!w && w !== pos);
+      } else {
+        nm.textContent = 'TBD';
+        ds.textContent = '';
+        ds.style.display = 'none';
+        opt.className = 'option empty';
+      }
+    });
+  }
+
+  updateVis();
+  updateGrid();
+  // Continuously redraw lines during the grid transition
+  smoothRedraw();
+
+  if (wins.final) {
+    const ci = mItems.final[wins.final === 'top' ? 0 : 1];
+    showChamp(ITEMS[ci]);
+  } else {
+    hideChamp();
+  }
+}
+
+// ════════════════════════════════════════════════════════
+// INTERACTION
+// ════════════════════════════════════════════════════════
+function pick(mid, pos) {
+  const items = mItems[mid];
+  const i = pos === 'top' ? 0 : 1;
+  if (items[i] === null || items[i] === undefined) return;
+  if (wins[mid] === pos) return;
+
+  if (!hintDismissed) {
+    hintDismissed = true;
+    document.getElementById('hint').classList.add('gone');
+  }
+
+  if (wins[mid] !== undefined) clearDown(mid);
+  wins[mid] = pos;
+
+  const feed = FEEDS[mid];
+  if (feed) {
+    const ti = feed.pos === 'top' ? 0 : 1;
+    mItems[feed.to][ti] = items[i];
+  }
+
+  const opt = document.getElementById(`O-${mid}-${pos}`);
+  opt.classList.remove('just-picked');
+  void opt.offsetWidth;
+  opt.classList.add('just-picked');
+
+  if (feed) {
+    const adv = document.getElementById(`O-${feed.to}-${feed.pos}`);
+    adv.classList.remove('just-advanced');
+    void adv.offsetWidth;
+    adv.classList.add('just-advanced');
+  }
+
+  render();
+}
+
+function clearDown(mid) {
+  const feed = FEEDS[mid];
+  if (!feed) return;
+  const ti = feed.pos === 'top' ? 0 : 1;
+  mItems[feed.to][ti] = null;
+  if (wins[feed.to] !== undefined) {
+    delete wins[feed.to];
+    clearDown(feed.to);
+  }
+}
+
+// ════════════════════════════════════════════════════════
+// PROGRESSIVE REVEAL + GRID COLLAPSE
+// ════════════════════════════════════════════════════════
+function updateVis() {
+  for (const [mid, feeders] of Object.entries(MATCH_FEEDERS)) {
+    const visible = feeders.every(f => wins[f] !== undefined);
+    const el = document.getElementById('M-' + mid);
+    el.classList.toggle('mhidden', !visible);
+  }
+
+  COLS.forEach((col, ci) => {
+    if (col.round === 1) return;
+    const anyVisible = col.ids.some(mid => {
+      const el = document.getElementById('M-' + mid);
+      return !el.classList.contains('mhidden');
+    });
+    document.getElementById('hdr-' + ci).classList.toggle('hdr-hidden', !anyVisible);
+  });
+}
+
+function updateGrid() {
+  const bracket = document.getElementById('bracket');
+
+  const colStrs = COLS.map((col, i) => {
+    if (col.round === 1) return COL_WIDTHS[i] + 'fr';
+    const anyVisible = col.ids.some(mid => {
+      const el = document.getElementById('M-' + mid);
+      return !el.classList.contains('mhidden');
+    });
+    return anyVisible ? COL_WIDTHS[i] + 'fr' : '.001fr';
+  });
+
+  bracket.style.gridTemplateColumns = colStrs.join(' ');
+
+  // Collapse empty columns
+  document.querySelectorAll('.round').forEach((rd, i) => {
+    if (COLS[i].round === 1) { rd.classList.remove('col-collapsed'); return; }
+    const anyVisible = COLS[i].ids.some(mid => {
+      const el = document.getElementById('M-' + mid);
+      return !el.classList.contains('mhidden');
+    });
+    rd.classList.toggle('col-collapsed', !anyVisible);
+  });
+}
+
+// ════════════════════════════════════════════════════════
+// SMOOTH REDRAW (keeps lines in sync during grid animation)
+// ════════════════════════════════════════════════════════
+let _redrawId = 0;
+function smoothRedraw() {
+  _redrawId++;
+  const id = _redrawId;
+  const start = performance.now();
+  function tick() {
+    if (id !== _redrawId) return; // cancelled by newer call
+    drawLines();
+    if (performance.now() - start < 600) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+// ════════════════════════════════════════════════════════
+// SVG CONNECTORS
+// ════════════════════════════════════════════════════════
+function drawLines() {
+  const svg = document.getElementById('svg');
+  const wrap = document.getElementById('wrap');
+  const wR = wrap.getBoundingClientRect();
+
+  svg.setAttribute('width', wrap.scrollWidth);
+  svg.setAttribute('height', wrap.scrollHeight);
+  svg.style.width = wrap.scrollWidth + 'px';
+  svg.style.height = wrap.scrollHeight + 'px';
+  svg.innerHTML = '';
+
+  function pos(id) {
+    const el = document.getElementById('M-' + id);
+    if (!el || el.classList.contains('mhidden')) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2) return null; // collapsed column
+    return {
+      cy: r.top + r.height / 2 - wR.top + wrap.scrollTop,
+      l: r.left - wR.left + wrap.scrollLeft,
+      r: r.right - wR.left + wrap.scrollLeft,
+    };
+  }
+
+  BCONNS.forEach(([f1, f2, tgt, rnd]) => {
+    const p1 = pos(f1), p2 = pos(f2), pT = pos(tgt);
+    if (!p1 || !p2 || !pT) return;
+
+    const isLeft = p1.r < pT.l;
+    const y1 = p1.cy, y2 = p2.cy, yM = (y1 + y2) / 2;
+    let x1, xM, x2;
+    if (isLeft) { x1 = p1.r; x2 = pT.l; } else { x1 = p1.l; x2 = pT.r; }
+    xM = (x1 + x2) / 2;
+
+    const active = wins[f1] !== undefined && wins[f2] !== undefined;
+    addPath(svg, `M${x1} ${y1}H${xM} M${x1} ${y2}H${xM} M${xM} ${y1}V${y2} M${xM} ${yM}H${x2}`, active, rnd);
+  });
+
+  SCONNS.forEach(([from, to, side, rnd]) => {
+    const pF = pos(from), pT = pos(to);
+    if (!pF || !pT) return;
+    const y = pF.cy;
+    const x1 = side === 'left' ? pF.r : pF.l;
+    const x2 = side === 'left' ? pT.l : pT.r;
+    addPath(svg, `M${x1} ${y}H${x2}`, wins[from] !== undefined, rnd);
+  });
+}
+
+function addPath(svg, d, active, rnd) {
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d);
+  if (active) p.classList.add('active', 'c' + rnd);
+  svg.appendChild(p);
+}
+
+// ════════════════════════════════════════════════════════
+// CHAMPION
+// ════════════════════════════════════════════════════════
+let confettiFired = false;
+
+function showChamp(item) {
+  const el = document.getElementById('champ');
+  document.getElementById('champName').textContent = item.name;
+  document.getElementById('champDesc').textContent = item.desc;
+  el.classList.add('visible');
+  if (!confettiFired) { confettiFired = true; fireConfetti(); }
+}
+function hideChamp() {
+  document.getElementById('champ').classList.remove('visible');
+  confettiFired = false;
+}
+function closeChamp() {
+  document.getElementById('champ').classList.remove('visible');
+}
+
+// ════════════════════════════════════════════════════════
+// CONFETTI
+// ════════════════════════════════════════════════════════
+function fireConfetti() {
+  const c = document.getElementById('confetti');
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  c.style.display = 'block';
+  const cols = ['#FFD700','#00D4FF','#A855F7','#FF3B8B','#fff'];
+  const ps = [];
+  for (let i = 0; i < 250; i++) {
+    ps.push({
+      x: Math.random()*c.width, y: -10-Math.random()*300,
+      vx: (Math.random()-.5)*7, vy: Math.random()*4+2,
+      w: Math.random()*9+3, h: Math.random()*5+2,
+      col: cols[Math.floor(Math.random()*cols.length)],
+      rot: Math.random()*360, rv: (Math.random()-.5)*14, op: 1,
+    });
+  }
+  function anim() {
+    ctx.clearRect(0,0,c.width,c.height);
+    let alive = false;
+    for (const p of ps) {
+      p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.99;p.rot+=p.rv;p.op-=.003;
+      if (p.op>0&&p.y<c.height+60) {
+        alive=true;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);
+        ctx.globalAlpha=Math.max(0,p.op);ctx.fillStyle=p.col;
+        ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();
+      }
+    }
+    if (alive) requestAnimationFrame(anim); else c.style.display='none';
+  }
+  anim();
+}
+
+// ════════════════════════════════════════════════════════
+// SHARE & RESET
+// ════════════════════════════════════════════════════════
+function share() {
+  if (!wins.final) return;
+
+  const champIdx = mItems.final[wins.final === 'top' ? 0 : 1];
+  const champ = ITEMS[champIdx].name;
+  const roundLabels = ['The Lineup', 'Elite 8', 'Final 4', 'Finals'];
+
+  // Trace champion's path
+  const path = [];
+  let currentMatch = 'final';
+  let roundNum = 4;
+  while (currentMatch) {
+    const winPos = wins[currentMatch];
+    const loseIdx = winPos === 'top' ? 1 : 0;
+    const loserItem = mItems[currentMatch][loseIdx];
+    if (loserItem !== null && loserItem !== undefined) {
+      path.unshift(roundLabels[roundNum - 1] + ': beat ' + ITEMS[loserItem].name);
+    }
+    let prevMatch = null;
+    roundNum--;
+    for (const [mid, feed] of Object.entries(FEEDS)) {
+      if (feed.to === currentMatch) {
+        const feedWinPos = wins[mid];
+        if (feedWinPos !== undefined) {
+          const feedWinIdx = feedWinPos === 'top' ? 0 : 1;
+          if (mItems[mid][feedWinIdx] === champIdx) { prevMatch = mid; break; }
+        }
+      }
+    }
+    currentMatch = prevMatch;
+  }
+
+  const t = 'THE ULTIMATE AI SHOWDOWN\nChampion: ' + champ + '\n\n' + path.join('\n');
+  navigator.clipboard.writeText(t).then(() => {
+    const btn = document.querySelector('.champ-share');
+    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Share Results', 2000); }
+  });
+}
+
+function doReset() {
+  for (const k in wins) delete wins[k];
+  ['r2m0','r2m1','r2m2','r2m3','r3m0','r3m1','final'].forEach(id=>{mItems[id]=[null,null]});
+  hintDismissed = false;
+  document.getElementById('hint').classList.remove('gone');
+  render();
+}
+
+// ════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════
+build();
+render();
+window.addEventListener('resize', () => drawLines());
+</script>
+</body>
+</html>
