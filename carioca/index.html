@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coé! Português carioca</title>
+<meta name="claude:search" content="A personal Brazilian Portuguese practice app with a Rio de Janeiro accent and slang focus. You chat or speak with an AI teacher who replies in Portuguese and corrects each mistake, work through short lessons with quizzes, and review flashcards built from your own errors. Like a Duolingo-style course with a conversation tutor, under a Copacabana wave-mosaic banner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a warm carioca friend — playful, quick, never a textbook.
+   IDEA: the Copacabana calçadão — black-and-white wave mosaic by the sea.
+   PICTURE: the wave mosaic as the banner, and the chat with the professor as the working thing.
+   COLOUR and TYPE: ocean blue dominant, mosaic black/white support, mate-yellow accent, coral for mistakes; Rubik.
+   LAYOUT: banner + tabs, then one working view at a time; single column under 600px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#061a2b);--ink:light-dark(#0c1b26,#eaf3fa);--mut:light-dark(#4d6272,#9db3c4);
+--sea:light-dark(#0a5a8f,#1a7fc0);--sea2:light-dark(#e4f1fa,#0c2c45);--line:light-dark(#d5e3ee,#1c3c55);
+--sun:#ffd23f;--coral:light-dark(#d63b22,#ff7a5e);--ok:light-dark(#0a7a55,#43d39e);--card:light-dark(#ffffff,#0a243a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.hero{position:relative;background:var(--sea);color:#fff;overflow:hidden}
+.hero svg{position:absolute;inset:auto 0 0 0;width:100%;height:78px}
+.hero .in{position:relative;max-width:1100px;margin:auto;padding:28px max(5vw,16px) 100px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.hero p{margin:6px 0 0;max-width:46ch;opacity:.9}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.14);border-radius:14px;padding:8px 14px;text-align:center}
+.stat b{display:block;font-size:24px;line-height:1.1;color:var(--sun)}.stat span{font-size:13px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{max-width:1100px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+nav a{flex:none;text-decoration:none;color:var(--mut);padding:10px 14px;border-radius:999px;font-weight:500}
+nav a[aria-current]{background:var(--ink);color:var(--bg)}
+main{max-width:1100px;margin:auto;padding:24px max(5vw,16px) 60px}
+.view{display:none}.view.on{display:block}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px}.sub{color:var(--mut);margin:0 0 18px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pill{background:var(--sea2);color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px}
+.pill.on{background:var(--sea);color:#fff}
+.chat{border:1px solid var(--line);border-radius:20px;background:var(--card);display:flex;flex-direction:column;height:min(66vh,620px)}
+.log{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:min(78%,620px);padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--sea);color:#fff;border-bottom-right-radius:6px}
+.prof{align-self:flex-start;background:var(--sea2);border-bottom-left-radius:6px}
+.prof .tr{display:block;color:var(--mut);font-size:14px;margin-top:6px}
+.prof .tools{display:flex;gap:6px;margin-top:6px}.prof .tools button{min-height:34px;padding:0 10px;font-size:14px;background:transparent;border:1px solid var(--line)}
+.fix{align-self:stretch;border-left:4px solid var(--coral);background:light-dark(#fff4f1,#2a1712);border-radius:10px;padding:10px 14px;font-size:15px}
+.fix .w{color:var(--coral);text-decoration:line-through}.fix .r{color:var(--ok);font-weight:700}.fix .y{display:block;color:var(--mut);margin-top:2px}
+.praise{align-self:flex-start;color:var(--ok);font-weight:500;font-size:15px}
+.bar{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}
+.bar textarea{flex:1;resize:none;min-height:46px;max-height:140px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg);font-size:16px}
+.go{background:var(--sun);color:#0c1b26;font-weight:700}
+.ghost{background:var(--sea2)}
+.mic.live{background:var(--coral);color:#fff}
+.hint{font-size:14px;color:var(--mut);margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.unit{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-height:120px;display:flex;flex-direction:column;gap:4px}
+.unit b{font-size:18px}.unit span{color:var(--mut);font-size:15px}.unit .done{color:var(--ok);font-size:14px;margin-top:auto}
+.lesson{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.ph .pt{font-weight:700;font-size:18px}.ph .en{color:var(--mut)}.ph .nt{grid-column:1/-1;font-size:14px;color:var(--mut)}
+.say{min-height:38px;padding:0 12px;background:var(--sea2);font-size:14px}
+.q{margin-top:18px}.q p{font-weight:500;margin:0 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{background:var(--sea2)}
+.opts .right{background:var(--ok);color:#fff}.opts .wrong{background:var(--coral);color:#fff}
+.fc{max-width:560px;margin:auto;text-align:center}
+.face{background:var(--sea);color:#fff;border-radius:24px;padding:40px 24px;min-height:220px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.face .big{font-size:clamp(24px,5vw,34px);font-weight:700;line-height:1.15}
+.face .back{color:var(--sun)}.face small{opacity:.85}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.bad{background:var(--coral);color:#fff}.mid{background:var(--sun);color:#0c1b26}.good{background:var(--ok);color:#fff}
+.err{display:grid;gap:10px}
+.plan{display:grid;gap:10px}
+.day{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.day .n{font-weight:800;font-size:22px;color:var(--sea);text-align:center}.day.today{border:2px solid var(--sun)}
+.day.ok .n{color:var(--ok)}.day p{margin:0;font-size:15px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin-top:16px}
+@media(max-width:600px){.msg{max-width:90%}.chat{height:70vh}.day{grid-template-columns:40px minmax(0,1fr)}.day button{grid-column:1/-1}}
+@media(prefers-reduced-motion:no-preference){.msg,.fix{animation:pop .25s ease-out}@keyframes pop{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="in">
+    <div><h1>Coé! Bora falar português?</h1>
+    <p>Your own carioca professor: chat, speak, get corrected, and turn every mistake into a flashcard. One month to Rio.</p></div>
+    <div class="stats"><div class="stat"><b id="sDay">1</b><span>dia de 30</span></div><div class="stat"><b id="sStreak">0</b><span>dias seguidos</span></div><div class="stat"><b id="sXp">0</b><span>pontos</span></div></div>
+  </div>
+  <svg viewBox="0 0 400 78" preserveAspectRatio="none" aria-hidden="true">
+    <defs><pattern id="cal" width="80" height="78" patternUnits="userSpaceOnUse">
+      <rect width="80" height="78" fill="#f7f7f2"/>
+      <path d="M0 18 C20 -2 40 38 60 18 S80 -2 80 18 V40 C60 60 40 20 20 40 S0 60 0 40Z" fill="#111"/>
+      <path d="M0 58 C20 38 40 78 60 58 S80 38 80 58 V78 H0Z" fill="#111"/>
+    </pattern></defs>
+    <path d="M0 14 Q100 -6 200 12 T400 10 V78 H0Z" fill="url(#cal)"/>
+  </svg>
+</header>
+<nav><div class="in" id="tabs">
+  <a href="#professor">Professor</a><a href="#licoes">Lições</a><a href="#cartoes">Flashcards</a><a href="#erros">Meus erros</a><a href="#plano">Plano 30 dias</a>
+</div></nav>
+<main>
+<section class="view" id="v-professor">
+  <h2>Conversa com o professor</h2>
+  <p class="sub">Escreve ou fala em português — or in English when you're stuck. Ele responde como um carioca e corrige cada erro, especialmente o portunhol.</p>
+  <div class="pills" id="scen"></div>
+  <div class="chat"><div class="log" id="log" aria-live="polite"></div>
+    <form class="bar" id="form"><button type="button" class="ghost mic" id="mic" hidden aria-label="Falar">🎤 Falar</button>
+      <textarea id="txt" rows="1" placeholder="Fala aí… (Enter envia)" aria-label="Sua mensagem"></textarea>
+      <button class="go" id="send">Enviar</button></form></div>
+  <div class="row" style="justify-content:flex-start"><button class="ghost" id="help">Me ajuda: o que eu digo?</button><button class="ghost" id="reset">Nova conversa</button><label class="hint"><input type="checkbox" id="auto"> Ler respostas em voz alta</label></div>
+  <p class="hint" id="aiNote"></p>
+</section>
+
+<section class="view" id="v-licoes">
+  <div id="unitList"><h2>Lições</h2><p class="sub">Curtas, práticas e cariocas. Each ends with a quick quiz worth 10 pontos per answer.</p><div class="grid" id="units"></div></div>
+  <div id="lessonBox" hidden></div>
+</section>
+
+<section class="view" id="v-cartoes">
+  <h2>Flashcards</h2><p class="sub" id="fcSub"></p>
+  <div class="fc" id="fc"></div>
+</section>
+
+<section class="view" id="v-erros">
+  <h2>Caderno de erros</h2><p class="sub">Every correction from the professor lands here and joins your flashcards automatically.</p>
+  <div class="err" id="errs"></div>
+</section>
+
+<section class="view" id="v-plano">
+  <h2>Plano de 30 dias até o Rio</h2><p class="sub">About 20 minutes a day: one lesson or scenario, one chat with the professor, then your flashcards.</p>
+  <div class="plan" id="plan"></div>
+  <div class="row" style="justify-content:flex-start"><button class="ghost" id="restart">Recomeçar o plano a partir de hoje</button></div>
+</section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(new Date(y,m-1,d)/864e5)};
+
+const UNITS=[
+{id:'portunhol',t:'Armadilhas do portunhol',d:'Spanish habits that give you away',p:[
+['muito','very / a lot','Never "muy". Muito bom, muito obrigado.'],['mas','but','"Pero" doesn\'t exist. Mas tá tranquilo.'],['tem','there is / there are','Brazilians say "tem", not "hay". Tem praia aqui?'],['já','already','Not "ya". Já comi.'],['a gente','we (everyday)','Use instead of "nós" — verb like ele/ela: a gente vai.'],['esquisito','weird','Spanish "exquisito" = gostoso/delicioso!'],['grávida','pregnant','"Embaraçada" means embarrassed-ish/tangled — never pregnant.'],['apelido','nickname','Surname is "sobrenome".'],['eu gosto de…','I like…','Needs "de": gosto de praia, não "me gusta".'],['então','so / then','Not "entonces". Então, bora?']],
+q:[['"I like açaí" →',['Eu gosto açaí','Me gusta açaí','Eu gosto de açaí'],2],['A comida tá ___! (delicious)',['esquisita','uma delícia','exquisita'],1],['"There\'s a party today" →',['Hay festa hoje','Tem festa hoje','Há una festa hoy'],1],['"We\'re going" (casual) →',['A gente vai','A gente vamos','Nosotros vamos'],0]]},
+{id:'oi',t:'Cumprimentos cariocas',d:'Coé, mermão — say hi like a local',p:[
+['Coé!','What\'s up! (pure Rio)','From "qual é?". Coé, mermão, tudo certo?'],['Qual é?','What\'s up? / What\'s the deal?','Also "Qual é, cara!" = come on, man!'],['Mermão','bro (meu irmão)','Very carioca. Fala, mermão!'],['Beleza? / Tranquilo?','All good?','Answer with the same word: Beleza! / Tranquilo!'],['Tudo certo?','Everything ok?','Answer: Tudo certo, e contigo?'],['Valeu!','Thanks!','Casual thanks. Valeu, tamo junto!'],['Falou!','Bye! / Cool!','Ending a chat or a call.'],['Tamo junto','We\'re together / got your back','Often "tmj" in texts.'],['Sangue bom','good person','Ele é sangue bom, pode confiar.']],
+q:[['A friend says "Coé!". You answer:',['Coé! Tudo certo?','Buenas!','Olá, como está o senhor?'],0],['"Mermão" means',['my brother / bro','my hand','mermaid'],0],['Thanks, casually:',['Gracias','Valeu!','Obrigação'],1],['Leaving a voice message, you end with:',['Falou!','Fala!','Coé!'],0]]},
+{id:'boteco',t:'No boteco',d:'Chopp, petisco and the check',p:[
+['Me vê um chopp, por favor','Get me a draft beer, please','"Me vê" = can I get — super natural.'],['Bem gelado','ice cold','Cariocas take this seriously.'],['Uma porção de batata frita','a plate of fries','Porção = shared plate. Bolinho de bacalhau is a classic.'],['Traz mais uma rodada','bring another round',''],['A saideira','the last one for the road','"Vamos pra saideira?"'],['Fecha a conta pra mim?','Can you close the tab for me?','Or "a conta, por favor".'],['Tá saindo quanto?','How much is it coming to?',''],['Os 10% tão incluídos?','Is the 10% service included?','Service charge is standard in Rio.']],
+q:[['Most natural way to order:',['Me vê um chopp','Quiero una cerveza','Eu queria uma cerveja, senhor garçom'],0],['"A saideira" is',['the exit','the last round','a snack'],1],['Asking for the check:',['Fecha a conta pra mim?','La cuenta','Cierra la conta'],0],['"Porção" is',['a portion to share','a pigeon','a door'],0]]},
+{id:'praia',t:'Na praia',d:'Mate, Globo and the posto',p:[
+['Partiu praia?','Beach? Let\'s go!',''],['Me vê um mate com limão','A mate with lemon, please','Mate + Biscoito Globo = Rio beach classic.'],['Biscoito Globo','crunchy beach snack','Doce ou salgado.'],['A gente fica no Posto 9','We\'ll be at lifeguard post 9','Beaches are split by "postos" — meeting points.'],['Vou dar um mergulho','I\'m going for a dip',''],['Passa o protetor?','Can you pass the sunscreen?',''],['Aluga cadeira e guarda-sol?','Do you rent chairs and umbrellas?','Ask the barraca.'],['Bater palma pro pôr do sol','clap for the sunset','At Arpoador people literally applaud the sunset.']],
+q:[['Classic Rio beach combo:',['Mate e Biscoito Globo','Tacos y cerveza','Café e pão'],0],['"Posto 9" is',['a gas station','a lifeguard post / meeting spot','a post office'],1],['"I\'m going for a dip" →',['Vou dar um mergulho','Voy a nadar un poco','Vou mergulhar a gente'],0],['At Arpoador at sunset people…',['leave','clap','sing the anthem'],1]]},
+{id:'role',t:'Rolê e planos',d:'Making plans with your friends',p:[
+['Bora?','Shall we? / Let\'s go','Short for "vamos embora".'],['Tô dentro!','I\'m in!',''],['Vai colar?','Are you coming?','Colar = show up / hang.'],['Brotei aqui','I just showed up here','Brotar = appear, show up.'],['Vou vazar','I\'m heading out','Vazar = leave.'],['Combinado!','Deal!','Seals a plan.'],['Tô amarradão','I\'m loving it / so into it','Very Rio. Tô amarradão nessa cidade!'],['Marcar um rolé','to set up an outing','Bora marcar um rolé sábado?'],['Que horas a gente se encontra?','What time do we meet?','']],
+q:[['"I\'m in!" →',['Tô dentro!','Estoy adentro!','Tô fora!'],0],['"Vai colar?" asks',['Are you gluing?','Are you coming?','Are you cold?'],1],['"Tô amarradão" means',['I\'m tied up / busy','I\'m loving it','I\'m tired'],1],['"Vou vazar" →',['I\'m leaving','I\'m leaking','I\'m empty'],0]]},
+{id:'verbos',t:'Verbos do dia a dia',d:'Tô, tá, vou + verb, the past',p:[
+['Tô cansado / Tá calor','I\'m tired / It\'s hot','Tô = estou, tá = está. Use them always.'],['Vou comer','I\'m going to eat','Ir + infinitive = the real future in Brazil.'],['Comi, falei, saí','I ate, I spoke, I left','Preterite -ei (ar), -i (er/ir).'],['Ele foi / Eu fui','he went / I went','Fui is both "I went" and "I was".'],['Tô indo','I\'m on my way','Gerund -ndo: tô chegando, tô saindo.'],['Eu tava…','I was…','Tava = estava. Eu tava na praia.'],['Sou americana / Tô feliz','I\'m American / I\'m happy','Ser = who you are; estar = how/where right now.'],['Cê quer?','You want?','Cê = você, spoken only.']],
+q:[['"I\'m going to travel" (natural) →',['Vou viajar','Viajarei','Voy a viajar'],0],['"Ontem eu ___ à praia" (went)',['fui','foi','vai'],0],['"I\'m on my way" →',['Tô indo','Estou yendo','Vou ir'],0],['"I\'m tired" (right now):',['Sou cansada','Tô cansada','Tenho cansada'],1]]},
+{id:'reacoes',t:'Reações',d:'Caraca, fala sério, que isso',p:[
+['Caraca!','Wow! / Holy cow!','The Rio reaction to everything.'],['Fala sério!','No way! / Seriously?','Disbelief.'],['Que isso!','Oh stop it! / No problem!','Reply to thanks or a compliment.'],['Nossa!','Wow!','Surprise, good or bad.'],['Poxa…','Aw man…','Disappointment, sympathy.'],['Caô!','That\'s a lie! / Cap!','Rio slang. "Isso aí é caô."'],['Irado! / Maneiro!','Awesome! / Cool!','You know these — use them.'],['Tá maluco?','Are you crazy?','Playful.']],
+q:[['Someone thanks you. Natural reply:',['Que isso!','De nada, señor','Caô!'],0],['Your friend claims they surfed a 10 m wave:',['Caô!','Valeu!','Combinado!'],0],['Bad news from a friend:',['Poxa…','Irado!','Partiu!'],0],['"Caraca!" expresses',['surprise','hunger','anger at a waiter'],0]]},
+{id:'cidade',t:'Pela cidade',d:'Uber, metrô, busão, perguntar caminho',p:[
+['Pode me deixar ali na esquina?','Can you drop me at the corner?',''],['Tá longe daqui?','Is it far from here?',''],['Qual estação eu desço?','Which station do I get off at?','Descer = get off.'],['Pega o metrô até Ipanema','take the metro to Ipanema','Pegar = catch/take.'],['O busão','the bus','Casual for ônibus.'],['Para no próximo ponto, por favor','Stop at the next stop, please',''],['Zona Sul','South Zone','Copacabana, Ipanema, Leblon, Botafogo…'],['Fica de olho no celular','keep an eye on your phone','Friendly safety tip you\'ll hear a lot.']],
+q:[['"Which station do I get off at?" →',['Qual estação eu desço?','Donde me bajo?','Qual estação eu subo?'],0],['"O busão" is',['the bus','a big kiss','the boss'],0],['Ipanema is in the',['Zona Norte','Zona Sul','Centro'],1],['"Take the metro" →',['Pega o metrô','Toma el metro','Leva o metrô'],0]]}
+];
+const SCEN=[
+{id:'livre',t:'Papo livre',s:'Free conversation: a friendly carioca friend catching up with the student about their life and their upcoming trip to Rio.',o:'Coé! Tudo certo? Me conta: quando é que você chega no Rio?'},
+{id:'boteco',t:'Boteco',s:'You are a waiter (garçom) at a boteco in Botafogo. The student orders drinks and petiscos, asks questions and pays.',o:'Boa noite! Vai querer o quê? O chopp tá bem gelado hoje.'},
+{id:'praia',t:'Praia',s:'You are a barraqueiro at Posto 9 in Ipanema renting chairs and umbrellas and selling drinks; chat about the beach.',o:'E aí, beleza? Vai querer cadeira e guarda-sol? Tem mate e água de coco também.'},
+{id:'amigos',t:'Amigos',s:'You are a carioca friend of the student\'s friends, meeting them for the first time at a party in Santa Teresa. Small talk, slang, making plans.',o:'Coé! Você é amiga da galera, né? Prazer! De onde você é?'},
+{id:'uber',t:'Uber',s:'You are a chatty Uber driver in Rio driving the student from the airport (Galeão) to Copacabana.',o:'Boa tarde! Copacabana, né? Primeira vez no Rio?'},
+{id:'rua',t:'Pedir caminho',s:'You are a local on the street in Centro. The student asks for directions, transport tips and recommendations.',o:'Opa, pode falar! Tá procurando alguma coisa?'}
+];
+
+const KEY='carioca-v1';
+let S={start:today(),xp:0,days:[],units:{},cards:{},errors:[],chat:{},scen:'livre',updated:0};
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r)S={...S,...r}}catch(e){}
+let db=null,docRef=null,saveT=0;
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  clearTimeout(saveT);saveT=setTimeout(()=>{if(docRef)docRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},1500)}
+function mark(xp){S.xp+=xp;const t=today();if(!S.days.includes(t))S.days.push(t);save();stats()}
+function stats(){
+  const d=dayNum(today())-dayNum(S.start)+1;$('#sDay').textContent=Math.max(1,Math.min(30,d));
+  let st=0,n=dayNum(today());const set=new Set(S.days.map(dayNum));if(!set.has(n))n--;while(set.has(n)){st++;n--}
+  $('#sStreak').textContent=st;$('#sXp').textContent=S.xp}
+
+/* deck: all lesson phrases + personal mistakes */
+const deck=()=>{const a=[];UNITS.forEach(u=>u.p.forEach((p,i)=>a.push({id:u.id+':'+i,f:p[0],b:p[1],n:p[2]})));
+  S.errors.forEach(e=>a.push({id:'e:'+e.id,f:e.right,b:e.why||'',n:'Seu erro: '+e.wrong,mine:1}));return a};
+const due=()=>{const n=dayNum(today());return deck().filter(c=>{const s=S.cards[c.id];return s?s.due<=n:(c.mine||(c.id.split(':')[0] in S.units))})};
+
+/* speech */
+let tts=null,dict=null;
+async function speak(t){if(!tts)return;try{await tts.speak(t,{language:'pt-BR'})}catch(e){}}
+const sayBtn=t=>tts?`<button class="say" data-say="${esc(t)}">▶ Ouvir</button>`:'';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)speak(b.dataset.say)});
+
+/* ---------- professor ---------- */
+let sample=null,busy=false;
+const scen=()=>SCEN.find(s=>s.id===S.scen)||SCEN[0];
+const hist=()=>(S.chat[S.scen]||(S.chat[S.scen]=[{r:'p',t:scen().o}]));
+function renderScen(){$('#scen').innerHTML=SCEN.map(s=>`<button class="pill${s.id===S.scen?' on':''}" data-sc="${s.id}">${s.t}</button>`).join('')}
+$('#scen').addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(!b)return;S.scen=b.dataset.sc;save();renderScen();renderLog()});
+function renderLog(){
+  $('#log').innerHTML=hist().map(m=>{
+    if(m.r==='u')return`<div class="msg me">${esc(m.t)}</div>`;
+    if(m.r==='f')return`<div class="fix"><span class="w">${esc(m.wrong)}</span> → <span class="r">${esc(m.right)}</span><span class="y">${esc(m.why)}</span></div>`;
+    if(m.r==='g')return`<div class="praise">${esc(m.t)}</div>`;
+    return`<div class="msg prof">${esc(m.t)}${m.en?`<span class="tr" hidden>${esc(m.en)}</span>`:''}<span class="tools">${tts?`<button data-say="${esc(m.t)}">▶ Ouvir</button>`:''}${m.en?'<button data-tr>Tradução</button>':''}</span></div>`}).join('')
+   +(busy?'<div class="msg prof">…</div>':'');
+  $('#log').scrollTop=1e9}
+$('#log').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(b){const t=b.closest('.msg').querySelector('.tr');t.hidden=!t.hidden}});
+
+const SYS=s=>`You are "Professor", a warm, funny carioca Portuguese teacher from Rio de Janeiro chatting with an intermediate student who is flying to Rio in about a month. The student speaks Spanish and tends to fall into "portunhol" (Spanish words, Spanish spelling like "muy", "pero", "hay", "ya", "y", "estoy", "gusta", ñ, Spanish verb endings) and overthinks. Scenario: ${s.s}
+Stay in character for the scenario. Speak natural Rio Portuguese (tô, tá, cê, pra, a gente, Coé, mermão, caraca, valeu, maneiro, etc.) at an intermediate level. Keep each reply short: 1–3 sentences, and usually end with a question to keep the conversation going.
+Correct EVERY real mistake in the student's last message — grammar, gender, prepositions/contractions (na, no, à, pra), spelling and accents, Spanish words, and anything unnatural for a carioca. Include missing accents as light corrections. If the message is already perfect, return an empty corrections list. If the student writes in English or asks "como se diz", tell them how to say it naturally in Portuguese inside your reply and continue.
+Return ONLY JSON: {"corrections":[{"wrong":"exact fragment the student wrote","right":"corrected fragment","why":"one short English explanation, mention if it's a Spanish habit"}],"praise":"very short encouraging Portuguese line if they did something well, else empty string","reply":"your in-character Portuguese reply","translation":"English translation of reply"}`;
+
+async function ask(msgs){const o={modelTier:'default',cache:false};
+  try{return await sample.json(msgs,o)}catch(e){if(e&&e.code)throw e;const r=await sample(msgs,o);return JSON.parse(r.text.replace(/^[^{]*/,'').replace(/[^}]*$/,''))}}
+function apiMsgs(extra){const m=[{role:'user',content:SYS(scen())+'\n\nThe conversation starts now.'}];
+  hist().forEach(h=>{if(h.r==='p')m.push({role:'assistant',content:h.t});else if(h.r==='u')m.push({role:'user',content:h.t})});
+  if(extra)m.push({role:'user',content:extra});
+  /* merge consecutive roles */
+  const out=[];m.forEach(x=>{const l=out[out.length-1];if(l&&l.role===x.role)l.content+='\n'+x.content;else out.push({...x})});
+  if(out[out.length-1].role!=='user')out.push({role:'user',content:'(continue)'});return out}
+async function send(text){
+  text=text.trim();if(!text||busy)return;
+  if(!sample){$('#aiNote').textContent='The professor needs Claude access here — open this page on claude.ai to chat. Lessons and flashcards still work.';return}
+  hist().push({r:'u',t:text});busy=true;renderLog();$('#txt').value='';
+  try{const j=await ask(apiMsgs());
+    const h=hist();(j.corrections||[]).forEach(c=>{if(!c||!c.right)return;const it={r:'f',wrong:String(c.wrong||''),right:String(c.right),why:String(c.why||'')};h.push(it);
+      S.errors.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),wrong:it.wrong,right:it.right,why:it.why,d:today()})});
+    S.errors=S.errors.slice(0,300);
+    if(j.praise)h.push({r:'g',t:String(j.praise)});
+    h.push({r:'p',t:String(j.reply||'…'),en:String(j.translation||'')});
+    if(h.length>80)h.splice(1,h.length-80);
+    mark(5);if($('#auto').checked)speak(String(j.reply||''));
+  }catch(e){hist().pop();$('#txt').value=text;$('#aiNote').textContent=e&&e.code==='rate_limited'?'Calma! Too many messages — wait a minute and try again.':e&&e.code==='not_granted'?'Claude access was declined for this page, so the professor can\'t answer.':'Hmm, the professor didn\'t answer. Try again.'}
+  busy=false;renderLog();renderErrs()}
+$('#form').addEventListener('submit',e=>{e.preventDefault();send($('#txt').value)});
+$('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send($('#txt').value)}});
+$('#reset').addEventListener('click',()=>{S.chat[S.scen]=null;save();renderLog()});
+$('#help').addEventListener('click',async()=>{if(!sample||busy)return;busy=true;renderLog();
+  try{const r=await sample(apiMsgs('(Student is stuck. Do NOT continue the roleplay. Give 3 short natural carioca things they could say next, each as "PT — EN", one per line. No JSON.)'),{modelTier:'quick',cache:false});
+    hist().push({r:'g',t:'💡 Ideias:\n'+r.text.trim()})}catch(e){}busy=false;renderLog()});
+
+/* ---------- lessons ---------- */
+function renderUnits(){$('#units').innerHTML=UNITS.map((u,i)=>`<button class="unit" data-u="${u.id}"><b>${i+1}. ${u.t}</b><span>${u.d}</span><span class="done">${S.units[u.id]?'✓ Feita — '+S.units[u.id]+'/'+u.q.length:''}</span></button>`).join('')}
+$('#units').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b)openUnit(b.dataset.u)});
+let cur=null,score=0,answered=0;
+function openUnit(id){cur=UNITS.find(u=>u.id===id);if(!(id in S.units)){S.units[id]=0;save()}score=0;answered=0;$('#unitList').hidden=true;const L=$('#lessonBox');L.hidden=false;
+  L.innerHTML=`<button class="ghost" id="back">← Lições</button><div class="lesson" style="margin-top:12px"><h2>${cur.t}</h2><p class="sub">${cur.d}</p>
+  ${cur.p.map(p=>`<div class="ph"><span class="pt">${esc(p[0])}</span>${sayBtn(p[0])}<span class="en">${esc(p[1])}</span>${p[2]?`<span class="nt">${esc(p[2])}</span>`:''}</div>`).join('')}
+  <h2 style="margin-top:24px">Quiz rápido</h2>${cur.q.map((q,i)=>`<div class="q"><p>${esc(q[0])}</p><div class="opts" data-q="${i}">${q[1].map((o,j)=>`<button data-o="${j}">${esc(o)}</button>`).join('')}</div></div>`).join('')}
+  <p id="qres" class="sub" style="margin-top:16px"></p></div>`;
+  $('#back').onclick=()=>{L.hidden=true;$('#unitList').hidden=false;renderUnits()};window.scrollTo(0,0)}
+$('#lessonBox').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;
+  const q=cur.q[+box.dataset.q],ok=+b.dataset.o===q[2];box.children[q[2]].classList.add('right');if(!ok)b.classList.add('wrong');
+  answered++;if(ok){score++;mark(10)}
+  if(answered===cur.q.length){S.units[cur.id]=Math.max(S.units[cur.id]||0,score);save();
+    $('#qres').textContent=(score===cur.q.length?'Irado! Perfeito. ':score>=cur.q.length/2?'Boa! Tá pegando o jeito. ':'Relaxa, tá indo bem. ')+score+'/'+cur.q.length+' — these phrases are now in your flashcards.';renderPlan()}});
+
+/* ---------- flashcards ---------- */
+let fcQ=[],flip=false;
+function renderFc(){fcQ=due();$('#fcSub').textContent=fcQ.length?fcQ.length+' cartões pra hoje. Say it out loud before you flip.':'';
+  const c=fcQ[0];if(!c){$('#fc').innerHTML=`<div class="face"><div class="big">Tudo em dia! 🎉</div><small>Finish a lesson or chat with the professor to get new cards.</small></div>`;return}
+  $('#fc').innerHTML=`<div class="face"><small>${c.mine?'Do seu caderno de erros':'Como se diz em inglês?'}</small><div class="big">${esc(c.f)}</div>${flip?`<div class="big back">${esc(c.b)}</div>${c.n?`<small>${esc(c.n)}</small>`:''}`:''}</div>
+  <div class="row">${sayBtn(c.f)}${flip?'<button class="bad" data-g="0">Errei</button><button class="mid" data-g="1">Quase</button><button class="good" data-g="2">Sei!</button>':'<button class="go" id="flip">Virar</button>'}</div>`}
+$('#fc').addEventListener('click',e=>{if(e.target.id==='flip'){flip=true;renderFc();return}const b=e.target.closest('[data-g]');if(!b)return;
+  const c=fcQ[0],g=+b.dataset.g,s=S.cards[c.id]||{box:0},n=dayNum(today());s.box=g===0?0:g===1?Math.max(1,s.box):Math.min(5,s.box+1);
+  s.due=g===0?n:n+[1,1,2,4,8,15][s.box];S.cards[c.id]=s;flip=false;mark(g?2:1);renderFc()});
+document.addEventListener('keydown',e=>{if(location.hash!=='#cartoes'||e.target.matches('textarea,input'))return;if(e.key===' '&&!flip&&fcQ[0]){e.preventDefault();flip=true;renderFc()}});
+
+/* ---------- errors ---------- */
+function renderErrs(){$('#errs').innerHTML=S.errors.length?S.errors.map(e=>`<div class="fix"><span class="w">${esc(e.wrong)}</span> → <span class="r">${esc(e.right)}</span><span class="y">${esc(e.why)} · ${esc(e.d)}</span></div>`).join(''):'<p class="sub">Nenhum erro ainda — go talk to the professor! Errar é o jeito de aprender.</p>'}
+
+/* ---------- plan ---------- */
+const PLAN=[
+['portunhol','Papo livre: tell the professor about yourself'],['oi','Amigos: meet someone at a party'],['boteco','Boteco: order a round and the check'],['verbos','Papo livre: what did you do yesterday? (past tense)'],['praia','Praia: rent chairs, order a mate'],['role','Amigos: make plans for Saturday'],['reacoes','Review day: flashcards + Papo livre'],
+['cidade','Uber: airport to Copacabana'],['verbos','Pedir caminho: get to Ipanema by metro'],['boteco','Boteco: ask what the waiter recommends'],['oi','Papo livre: your job and your week'],['role','Amigos: someone cancels — react!'],['portunhol','Review: your caderno de erros'],['reacoes','Papo livre: tell a funny story'],
+['praia','Praia: small talk with the barraqueiro'],['verbos','Papo livre: plans for next month (vou + verb)'],['cidade','Pedir caminho: lost in Centro'],['boteco','Boteco: split the bill, the 10%'],['role','Amigos: invite them to dinner'],['oi','Papo livre: talk only in slang'],['reacoes','Review day: 15 minutes of flashcards'],
+['portunhol','Papo livre: opinions — Rio vs your city'],['praia','Praia: sunset at Arpoador'],['verbos','Uber: chat about music and football'],['cidade','Pedir caminho: recommendations for the night'],['boteco','Boteco: a full night out, start to saideira'],['role','Amigos: make plans and change them'],['reacoes','Papo livre: 10 minutes, no English allowed'],
+['oi','Review: your caderno de erros'],['praia','Final: Papo livre — you land in Rio tomorrow!']];
+function renderPlan(){const n=dayNum(today())-dayNum(S.start),done=new Set(S.days.map(d=>dayNum(d)-dayNum(S.start)));
+  $('#plan').innerHTML=PLAN.map((p,i)=>{const u=UNITS.find(x=>x.id===p[0]);return`<div class="day${i===n?' today':''}${done.has(i)?' ok':''}"><span class="n">${done.has(i)?'✓':i+1}</span><div><b>${u.t}</b><p>${p[1]}</p></div>${i===n?`<button class="go" data-pu="${u.id}">Começar</button>`:''}</div>`}).join('')}
+$('#plan').addEventListener('click',e=>{const b=e.target.closest('[data-pu]');if(b){location.hash='licoes';openUnit(b.dataset.pu)}});
+$('#restart').addEventListener('click',()=>{S.start=today();save();stats();renderPlan()});
+
+/* ---------- routing ---------- */
+const VIEWS=['professor','licoes','cartoes','erros','plano'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'professor';
+  VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
+  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  if(v==='cartoes')renderFc();if(v==='erros')renderErrs();if(v==='plano')renderPlan()}
+addEventListener('hashchange',route);
+function all(){stats();renderScen();renderLog();renderUnits();renderErrs();renderPlan();route()}
+all();
+
+/* ---------- capabilities ---------- */
+const use=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);
+use('sample').then(s=>{sample=s;if(!s)$('#aiNote').textContent='The professor needs Claude access — open this page on claude.ai to chat. Lessons and flashcards still work.'}).catch(()=>{});
+use('tts').then(t=>{tts=t;if(t)all()}).catch(()=>{});
+use('dictation').then(d=>{dict=d;if(!d)return;const m=$('#mic');m.hidden=false;let base='';
+  d.onPartial(({text})=>{$('#txt').value=base+text});d.onFinal(({text})=>{base+=text+' ';$('#txt').value=base});
+  d.onState(({state})=>{m.classList.toggle('live',state==='listening');m.textContent=state==='listening'?'■ Parar':'🎤 Falar';if(state==='idle'&&base.trim()){send(base);base=''}});
+  m.addEventListener('click',()=>{if(m.classList.contains('live')){d.stop().catch(()=>{});return}base=$('#txt').value?$('#txt').value+' ':'';d.start().catch(()=>{})})}).catch(()=>{});
+Promise.all([use('db'),use('user')]).then(async([d,u])=>{if(!d||!u)return;db=d;const id=await u.id();
+  docRef=db.collection('data/users/'+id).doc('progress');const snap=await docRef.get();
+  if(snap.exists&&!snap.metadata?.fromCache){const r=snap.data();if((r.updated||0)>(S.updated||0)){S={...S,...JSON.parse(JSON.stringify(r))};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}all()}else if(S.updated)save()}
+  else if(!snap.exists&&S.updated)save()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
