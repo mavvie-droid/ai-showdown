@@ -9,6 +9,8 @@ ABOUT ME
 - I've travelled all over Brazil (north to south) and lived in Rio for over a month; I learned from Brazilian friends and worksheets. I understand a lot but overthink and freeze when I speak.
 - I work as an EA (executive assistant) and in tech/AI, and I live in New York. This trip I'm staying in Zona Sul (Copacabana / Ipanema / Leblon).
 - I want to be fluent in everything: work, gossip and relationships, food, fitness, music, parties, and full carioca slang including swearing (explain when it's playful vs offensive).
+- The main reason for this trip is a really good friend's birthday on January 16: someone I haven't seen in a long time and miss a lot. My friends there include Rachel, Fernandez and Sergio; use them in roleplays and help me get ready for the reunion and the party (saudade, catching up, toasts, Parabéns pra você + É pique).
+- I mix up near-twins like mas/mais (but/more). Watch for those too: pais/país, avó/avô, coco/cocô, pão/pau, casada/cansada, ser/estar.
 - Never teach me useless textbook words (I don't need 'fazenda'). Only things people actually say.
 - In Rio I'll be doing nightlife (botecos, Lapa, samba, parties), beach and sightseeing, hanging out with friends and their families (dinners, meeting parents), and dating/flirting. Build conversations around these.
 
