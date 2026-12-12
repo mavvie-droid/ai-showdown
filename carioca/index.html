@@ -803,15 +803,15 @@ let T=null;
 function renderLevel(){
   if(!T){const lv=S.level;$('#lvl').innerHTML=`<div class="head"><h2>Teste de nível</h2><div class="en">Level test: 24 questions, about 10 minutes. It shapes your professora, your plan and the English she uses.</div></div>`
     +(lv?`<div class="card"><h3>Your result · ${esc(nice(lv.d))}</h3><p class="big" style="margin:6px 0">${lvName(overall())} · ${overall()}%</p>${Object.keys(SK).map(k=>`<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${SK[k]}</span><b>${lv[k]}%</b></div><div class="bar"><i style="width:${lv[k]}%"></i></div></div>`).join('')}<p class="focus">Focus: ${focus().map(k=>SK[k]).join(' and ')}.</p><div class="hint" style="margin-top:10px"><b>What this changes:</b><br>• The Professora gets these scores in every chat: she explains in English what you'd likely miss and drills your weak spots.<br>• Your daily drill on Hoje now targets ${focus().map(k=>SK[k]).join(' and ')}.<br>• "Copiar aula de hoje" sends your scores to your voice lesson too.<br>• Retake it every week: the Diário shows the jump.<br>Saved in your Claude account, so it stays on every device.</div></div>`:'')
-    +`<div class="row" style="margin-top:14px"><button class="pri" id="ltGo">${lv?'Take it again':'Start the test'}</button></div><p class="hint">Listening questions play audio: turn your sound on. If you can't play it, tap "show text".</p>`;return}
+    +`<div class="row" style="margin-top:14px"><button class="pri" id="ltGo">${lv?'Take it again':'Start the test'}</button></div><p class="hint">Listening questions play audio: turn your sound on. If you can't play it, tap "show text" (that answer counts half: reading isn't listening).</p>`;return}
   const q=T.qs[T.i];const [sk,txt,opts]=q;
   $('#lvl').innerHTML=`<div class="head"><h2>Teste de nível</h2><div class="en">Question ${T.i+1} of ${T.qs.length} · ${SK[sk]}</div></div><div class="bar" style="margin-bottom:14px"><i style="width:${T.i/T.qs.length*100}%"></i></div>
   <div class="card">${sk==='l'?`<p style="margin:0 0 8px">Listen and pick the meaning.</p><div class="row">${sayB(txt,'Ouvir')}<button class="sm" data-say="${esc(txt)}" data-rate=".7">Devagar</button><button class="sm" id="ltShow">Show text</button></div><p class="big" id="ltTxt" hidden style="margin-top:10px">${esc(txt)}</p>`:`<p class="big" style="margin:0">${esc(txt)}</p>`}</div>
   <div class="opts" style="margin-top:14px">${T.o.map((o,i)=>`<button data-lt="${i}">${esc(o)}</button>`).join('')}</div>`}
 const lvName=p=>p<40?'Básico':p<65?'Intermediário':p<85?'Intermediário avançado':'Avançado';
 $('#lvl').addEventListener('click',e=>{if(e.target.id==='ltGo'){T={qs:LT,i:0,sc:{v:0,g:0,p:0,l:0}};T.o=shuffle(LT[0][2]);renderLevel();return}
-  if(e.target.id==='ltShow'){$('#ltTxt').hidden=false;return}
-  const b=e.target.closest('[data-lt]');if(!b||!T)return;const q=T.qs[T.i];if(T.o[+b.dataset.lt]===q[2][0])T.sc[q[0]]++;
+  if(e.target.id==='ltShow'){$('#ltTxt').hidden=false;T.shown=1;return}
+  const b=e.target.closest('[data-lt]');if(!b||!T)return;const q=T.qs[T.i];if(T.o[+b.dataset.lt]===q[2][0])T.sc[q[0]]+=(q[0]==='l'&&T.shown)?0.5:1;T.shown=0;
   T.i++;if(T.i>=T.qs.length){const per=k=>Math.round(T.sc[k]/T.qs.filter(x=>x[0]===k).length*100);S.level={v:per('v'),g:per('g'),p:per('p'),l:per('l'),d:today()};S.levels=(S.levels||[]).concat([S.level]);T=null;mark(20);logDone('teste de nível');save();renderLevel();return}
   T.o=shuffle(T.qs[T.i][2]);renderLevel()});
 
