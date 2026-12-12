@@ -218,6 +218,8 @@ a.lnk{color:var(--b)}
      <span class="hint">Now it's an icon on your phone: one tap opens it. Progress syncs with your Claude account, so phone, iPad and laptop stay in step.</span></li>
    <li><b>Dictation.</b> Settings › General › Keyboard › Keyboards › Add New Keyboard › Português (Brasil). In the app, tap the globe key, then the 🎤.</li>
    <li><b>Voice.</b> <span id="vInfo"></span><div class="row" style="margin-top:8px"><button class="sm" data-voice="claude">Claude voice</button><button class="sm" data-voice="device">iPhone voice</button><button class="sm sec" id="testV">Test</button></div>
+     <div class="sfc" style="margin-top:10px;padding:12px"><b>Sound check</b><div class="hint" style="margin:4px 0 8px">No sound? First: silent switch OFF (no orange on the side of your iPhone) and volume up. Then test both voices.</div>
+     <div class="row"><button class="sm" id="tClaude">Test Claude voice</button><button class="sm" id="tDevice">Test iPhone voice</button></div><div id="sndRes" class="hint" style="margin-top:8px"></div></div>
      <div class="hint" style="margin-top:6px">For the iPhone voice, download a better one: Settings › Accessibility › Spoken Content › Voices › Portuguese (Brazil) › Luciana or Felipe (Enhanced).</div></li>
    <li><b>Voice lessons.</b> In the Claude app: Projects › New project › "Professora Carioca" › paste the instructions below as the project instructions. Each day: open the project in the Claude app, start a chat, paste "Aula de hoje" from the Today tab, tap the voice button.</li>
   </ol>
@@ -414,6 +416,8 @@ const PLAN=[
 ['aniver','aniver','Rehearse the birthday reunion'],['aniver','aniver','You land tomorrow: the 16th!']];
 const planAt=i=>PLAN[Math.min(PLAN.length-1,Math.floor(i*PLAN.length/total()))];
 const DRILLS=['escuta','verbos','pronuncia','relampago'];
+const FD={l:'escuta',g:'verbos',p:'relampago',v:'escuta'};
+const drillFor=i=>{const f=focus();return f.length?FD[f[i%f.length]]:DRILLS[i%DRILLS.length]};
 
 /* learner profile: what she knows, what to explain in English */
 const SK={v:'vocabulary & slang',g:'verbs & grammar',p:'avoiding Spanish (portunhol)',l:'understanding spoken Portuguese'};
@@ -426,21 +430,37 @@ function profile(){const o=overall(),f=focus().map(k=>SK[k]),d=dayIdx();
   +(d<10?'Use English generously for anything above basic.':d<22?'Use English only for corrections and harder words.':'Mostly Portuguese now; English only for really hard points.')}
 
 /* ---------- voice ---------- */
-let tts=null;const synth=window.speechSynthesis||null;
+let tts=null,ttsState='idle',ttsBad=false;const synth=window.speechSynthesis||null;
+const SND={claude:'not tested',device:'not tested'};
 function bestVoice(){if(!synth)return null;const vs=synth.getVoices().filter(v=>/^pt[-_]BR/i.test(v.lang));
   const sc=v=>(/premium/i.test(v.name)?4:0)+(/enhanced|aprimorad/i.test(v.name)?3:0)+(/luciana|felipe|fernanda/i.test(v.name)?1:0);
-  return vs.sort((a,b)=>sc(b)-sc(a))[0]||null}
-function synthSay(t,rate){if(!synth){toast('No voice available here. Try opening the app in Safari (Setup).');return}
-  if(synth.speaking||synth.pending)synth.cancel();const u=new SpeechSynthesisUtterance(t);const v=bestVoice();if(v)u.voice=v;u.lang='pt-BR';u.rate=rate||.95;synth.speak(u)}
-const useClaude=()=>tts&&S.voice!=='device';
-/* must be called straight from a tap: the iPhone voice only starts inside the tap itself */
-function speak(t,rate){if(!t)return;
-  if(useClaude()){tts.speak(t,{language:'pt-BR',rate:rate?Math.max(.7,rate):1}).catch(e=>{const c=e&&e.code;
-      if(c==='busy'||c==='viewer_stopped'||c==='rate_limited'){if(c==='rate_limited')toast('Voice is busy, try again in a moment.');return}
-      if(synth){S.voice='device';save();renderVoice();toast('Switched to the iPhone voice. Tap ▶ again.')}else toast('The voice is not available here.')});return}
-  synthSay(t,rate)}
-function renderVoice(){$('#vInfo').textContent=useClaude()?'Using the Claude voice.':synth?'Using the iPhone voice'+(bestVoice()?' ('+bestVoice().name+').':'.'):'No voice available in this view.';
-  document.querySelectorAll('[data-voice]').forEach(b=>{const on=(b.dataset.voice==='claude')===useClaude();b.classList.toggle('sec',on);b.hidden=b.dataset.voice==='claude'&&!tts})}
+  return vs.sort((x,y)=>sc(y)-sc(x))[0]||null}
+/* iPhone: speech only works if it was first started inside a tap. Unlock it on the first touch. */
+let audioUnlocked=false;
+function unlockAudio(){if(audioUnlocked||!synth)return;audioUnlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='pt-BR';synth.speak(u)}catch(e){}}
+document.addEventListener('touchend',unlockAudio,{capture:true,passive:true});document.addEventListener('click',unlockAudio,{capture:true});
+function synthSay(t,rate,onRes){if(!synth){SND.device='not available in this view';onRes&&onRes(false);toast('No voice in this view. See Setup › Sound check.');return}
+  try{if(synth.speaking||synth.pending)synth.cancel();synth.resume&&synth.resume()}catch(e){}
+  const u=new SpeechSynthesisUtterance(t);const v=bestVoice();if(v)u.voice=v;u.lang='pt-BR';u.rate=rate||.95;u.volume=1;
+  let started=false;u.onstart=()=>{started=true;SND.device='played'+(v?' ('+v.name+')':'');onRes&&onRes(true);diag()};
+  u.onerror=e=>{if(started)return;SND.device='error: '+(e&&e.error||'unknown');onRes&&onRes(false);diag()};
+  synth.speak(u);
+  setTimeout(()=>{if(!started&&SND.device.indexOf('error')<0){SND.device='did not start';onRes&&onRes(false);diag();
+    toast('No sound? Turn the silent switch off and the volume up, then tap ▶ again.')}},2500)}
+const useClaude=()=>tts&&!ttsBad&&S.voice!=='device';
+function claudeSay(t,rate,onRes){let done=false;
+  const ok=()=>{if(done)return;done=true;SND.claude='played';onRes&&onRes(true);diag()};
+  const fail=why=>{if(done)return;done=true;SND.claude=why;ttsBad=true;onRes&&onRes(false);diag();renderVoice();
+    if(synth){synthSay(t,rate);toast('Using the iPhone voice instead.')}else toast('The voice is not available here.')};
+  const iv=setInterval(()=>{if(ttsState==='speaking'){clearInterval(iv);ok()}},100);
+  setTimeout(()=>{clearInterval(iv);if(!done&&ttsState!=='speaking')fail('did not start')},3000);
+  tts.speak(t,{language:'pt-BR',rate:rate?Math.max(.7,rate):1}).then(()=>{clearInterval(iv);ok()}).catch(e=>{clearInterval(iv);const c=e&&e.code;
+    if(c==='busy'||c==='viewer_stopped'){done=true;return}if(c==='rate_limited'){done=true;toast('Voice is busy, try again in a moment.');return}fail('error: '+(c||'unknown'))})}
+function speak(t,rate,onRes){if(!t)return;if(useClaude())claudeSay(t,rate,onRes);else synthSay(t,rate,onRes)}
+function renderVoice(){const v=bestVoice();$('#vInfo').textContent=useClaude()?'Using the Claude voice.':synth?'Using the iPhone voice'+(v?' ('+v.name+').':'.'):'No voice available in this view.';
+  document.querySelectorAll('[data-voice]').forEach(b=>{const on=(b.dataset.voice==='claude')===useClaude();b.classList.toggle('sec',on);b.hidden=b.dataset.voice==='claude'&&!tts});
+  const sc=$('#sndRes');if(sc)sc.innerHTML=`<div>Claude voice: <b>${tts?esc(SND.claude):'not offered in this view'}</b></div><div>iPhone voice: <b>${synth?esc(SND.device):'not available'}</b>${synth?` · ${synth.getVoices().filter(x=>/^pt/i.test(x.lang)).length} Portuguese voices found`:''}</div>`}
+let diagRef=null;function diag(){renderVoice();if(diagRef)diagRef.set({snd:SND,tts:!!tts,synth:!!synth,voices:synth?synth.getVoices().filter(x=>/^pt/i.test(x.lang)).map(x=>x.name).slice(0,12):[],ua:navigator.userAgent,level:S.level||null,levels:S.levels||[],xp:S.xp,at:new Date().toISOString()}).catch(()=>{})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){speak(b.dataset.say,b.dataset.rate?+b.dataset.rate:0)}});
 const sayB=(t,label)=>`<button class="sm" data-say="${esc(t)}">▶ ${label||'Ouvir'}</button>`;
 
@@ -782,7 +802,7 @@ const LT=[
 let T=null;
 function renderLevel(){
   if(!T){const lv=S.level;$('#lvl').innerHTML=`<div class="head"><h2>Teste de nível</h2><div class="en">Level test: 24 questions, about 10 minutes. It shapes your professora, your plan and the English she uses.</div></div>`
-    +(lv?`<div class="card"><h3>Your result · ${esc(nice(lv.d))}</h3><p class="big" style="margin:6px 0">${lvName(overall())} · ${overall()}%</p>${Object.keys(SK).map(k=>`<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${SK[k]}</span><b>${lv[k]}%</b></div><div class="bar"><i style="width:${lv[k]}%"></i></div></div>`).join('')}<p class="focus">Focus: ${focus().map(k=>SK[k]).join(' and ')}. The professora and your daily drills now lean on these.</p></div>`:'')
+    +(lv?`<div class="card"><h3>Your result · ${esc(nice(lv.d))}</h3><p class="big" style="margin:6px 0">${lvName(overall())} · ${overall()}%</p>${Object.keys(SK).map(k=>`<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${SK[k]}</span><b>${lv[k]}%</b></div><div class="bar"><i style="width:${lv[k]}%"></i></div></div>`).join('')}<p class="focus">Focus: ${focus().map(k=>SK[k]).join(' and ')}.</p><div class="hint" style="margin-top:10px"><b>What this changes:</b><br>• The Professora gets these scores in every chat: she explains in English what you'd likely miss and drills your weak spots.<br>• Your daily drill on Hoje now targets ${focus().map(k=>SK[k]).join(' and ')}.<br>• "Copiar aula de hoje" sends your scores to your voice lesson too.<br>• Retake it every week: the Diário shows the jump.<br>Saved in your Claude account, so it stays on every device.</div></div>`:'')
     +`<div class="row" style="margin-top:14px"><button class="pri" id="ltGo">${lv?'Take it again':'Start the test'}</button></div><p class="hint">Listening questions play audio: turn your sound on. If you can't play it, tap "show text".</p>`;return}
   const q=T.qs[T.i];const [sk,txt,opts]=q;
   $('#lvl').innerHTML=`<div class="head"><h2>Teste de nível</h2><div class="en">Question ${T.i+1} of ${T.qs.length} · ${SK[sk]}</div></div><div class="bar" style="margin-bottom:14px"><i style="width:${T.i/T.qs.length*100}%"></i></div>
@@ -799,13 +819,13 @@ $('#lvl').addEventListener('click',e=>{if(e.target.id==='ltGo'){T={qs:LT,i:0,sc:
 function voicePrompt(){const i=dayIdx(),p=planAt(i),u=UNITS.find(x=>x.id===p[0]),sc=SCEN.find(x=>x.id===p[1])||SCEN[0];
   return `Aula de hoje — dia ${i+1} (${left()} dias pro Rio).\nTema: ${u.t} (${UE[u.id]}).\nCenário: ${p[2]}. ${sc.s}\n${profile()}\nComeça com 5 minutos de papo leve, depois o cenário. Quando eu disser "fecha a aula", escreve o resumo no formato ERRO/PALAVRA.`}
 function renderToday(){header();$('#homeNudge').innerHTML=S.homeOk?'':`<div class="card" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between"><span><b>Put Coé! on your home screen</b><br><span class="en">One tap from your phone, like a real app.</span></span><span class="row" style="flex:none"><a class="btn sm pri" href="#setup" style="text-decoration:none;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px">How</a><button class="sm" data-homeok>Done</button></span></div>`;const i=dayIdx(),p=planAt(i),u=UNITS.find(x=>x.id===p[0]),sc=SCEN.find(x=>x.id===p[1])||SCEN[0],t=S.todo[today()]||{},nd=due().length;
-  const dr=DRILLS[i%DRILLS.length],DN={escuta:['Escuta','listening drill'],verbos:['Academia de verbos','verb gym'],relampago:['Relâmpago','rapid-fire speaking'],pronuncia:['Pronúncia','pronunciation'],musica:['Música','songs']}[dr];
+  const dr=drillFor(i),DN={escuta:['Escuta','listening drill'],verbos:['Academia de verbos','verb gym'],relampago:['Relâmpago','rapid-fire speaking'],pronuncia:['Pronúncia','pronunciation'],musica:['Música','songs']}[dr];
   $('#tdTitle').textContent='Dia '+(i+1)+': '+p[2];$('#tdSub').textContent=u.t+' · '+UE[u.id];
   $('#levelNudge').innerHTML=S.level?(focus().length?`<p class="focus" style="margin:0 0 12px">Your focus: ${focus().map(k=>SK[k]).join(' and ')}.</p>`:''):`<div class="focus" style="margin:0 0 12px"><b>Start here:</b> take the 10-minute level test so everything adapts to you. <a class="lnk" href="#nivel">Teste de nível →</a></div>`;
   const B=[['voz',50,'Aula de voz','Voice lesson. Copy today\'s lesson, go back to the Claude app › Projects › Professora Carioca, start a chat, paste, tap the voice button.','<button class="sm pri" data-act="copy">Copiar aula de hoje · copy</button>'],
    ['licao',15,'Lição: '+u.t,UE[u.id]+'. Read it out loud, then the quiz.','<button class="sm" data-act="licao">Abrir · open</button>'],
    ['chat',20,'Professora: '+sc.t,sc.e+'. Type or dictate. Every mistake goes in your diary.','<button class="sm" data-act="chat">Conversar · chat</button>'],
-   ['treino',15,DN[0],'Today\'s drill: '+DN[1]+'.','<button class="sm" data-act="treino">Treinar · practise</button>'],
+   ['treino',15,DN[0],'Today\'s drill: '+DN[1]+(S.level?' (picked from your level test)':'')+'.','<button class="sm" data-act="treino">Treinar · practise</button>'],
    ['cards',15,'Flashcards ('+nd+')','Say each one out loud before you flip.','<button class="sm" data-act="cards">Revisar · review</button>'],
    ['imp',5,'Diário','Paste the "fecha a aula" summary from your voice lesson.','<button class="sm" data-act="imp">Abrir diário</button>']];
   const ts=todaySongs();$('#todaySongs').innerHTML=ts.length?`<h3 style="margin:18px 0 8px">Trilha do dia <span class="en">· 2 songs for today (listen while you cook, walk, shower)</span></h3><div class="stack">${ts.map(songCard).join('')}</div>`:'';
@@ -817,7 +837,7 @@ $('#blocks').addEventListener('click',async e=>{const ck=e.target.closest('[data
   if(k==='copy'){try{await navigator.clipboard.writeText(voicePrompt());toast('Copied! Paste it in your Professora Carioca project.')}catch(x){showCopy(voicePrompt())}}
   if(k==='licao'){location.hash='aprender';openUnit(p[0])}
   if(k==='chat'){S.scen=p[1];save();renderScen();location.hash='professor'}
-  if(k==='treino'){location.hash='aprender';openMode(DRILLS[i%DRILLS.length])}
+  if(k==='treino'){location.hash='aprender';openMode(drillFor(i))}
   if(k==='cards')location.hash='cartoes';if(k==='imp')location.hash='diario'});
 function showCopy(t){$('#shW').textContent='Copy this';$('#shM').innerHTML='<textarea class="imp" readonly style="min-height:200px">'+esc(t)+'</textarea>';$('#shN').textContent='Press and hold to select all, then copy.';cur={};$('#sheet').classList.add('on')}
 
@@ -831,8 +851,10 @@ $('#restart').addEventListener('click',()=>{S.start=today();save();renderPlan();
 /* ---------- setup ---------- */
 $('#ins').textContent=$('#insText').textContent.trim();
 $('#copyIns').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#ins').textContent);$('#copyRes').textContent='Copied!'}catch(e){showCopy($('#ins').textContent)}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-voice]');if(b){S.voice=b.dataset.voice;save();renderVoice()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-voice]');if(b){S.voice=b.dataset.voice;if(S.voice==='claude')ttsBad=false;save();renderVoice()}});
 $('#testV').addEventListener('click',()=>speak('Coé! Tudo certo? Bora praticar português hoje?'));
+$('#tClaude').addEventListener('click',()=>{if(!tts){SND.claude='not offered in this view';diag();return}ttsBad=false;SND.claude='testing…';renderVoice();claudeSay('Oi! Essa é a voz do Claude.',0,ok=>{if(ok){S.voice='claude';save()}})});
+$('#tDevice').addEventListener('click',()=>{SND.device='testing…';renderVoice();synthSay('Oi! Essa é a voz do iPhone.',0,ok=>{if(ok&&(!tts||ttsBad)){S.voice='device';save()}})});
 
 /* ---------- routing ---------- */
 const VIEWS=['hoje','professor','aprender','cartoes','diario','nivel','plano','setup'];
@@ -845,14 +867,14 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
 addEventListener('hashchange',route);
 function all(){fix0();header();renderScen();renderLearn();renderToday();renderVoice();route()}
 all();
-if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>renderVoice();
+if(synth){try{synth.getVoices()}catch(e){}if(synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>renderVoice()}
 
 /* ---------- capabilities ---------- */
 const use=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);
 use('sample').then(s=>{sample=s}).catch(()=>{});
-use('tts').then(t=>{tts=t;renderVoice()}).catch(()=>{});
+use('tts').then(t=>{tts=t;if(t&&t.onState)t.onState(({state})=>{ttsState=state});renderVoice()}).catch(()=>{});
 Promise.all([use('db'),use('user')]).then(async([d,u])=>{if(!d||!u)return;const id=await u.id();
-  docRef=d.collection('data/users/'+id).doc('progress');const snap=await docRef.get();
+  docRef=d.collection('data/users/'+id).doc('progress');diagRef=d.doc('debug/'+id);setTimeout(diag,1500);const snap=await docRef.get();
   if(snap.exists&&!(snap.metadata&&snap.metadata.fromCache)){const r=snap.data();if((r.updated||0)>(S.updated||0)){S={...S,...JSON.parse(JSON.stringify(r))};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}all()}else if(S.updated)save()}
   else if(!snap.exists&&S.updated)save()}).catch(()=>{});
 }
