@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The AI Loop animated logos</title>
+<meta name="claude:search" content="A one-page review of three animated logo options for The AI Loop: a slanted orbit, a level pill-shaped loop and a squared frame. Each option plays as a looping GIF on black and on white so a team can compare them side by side. Yellow, black and white logo animation shortlist.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111111,#f4f4f4);--mute:light-dark(#555,#aaa);--y:#FFC629}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Helvetica,Arial,sans-serif;overflow-x:clip;font-feature-settings:"cv08" 1}
+header{background:#0b0b0b;color:#fff;padding:40px 20px 0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header .wrap{padding:0}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:900;letter-spacing:-.02em;margin:0 0 12px}
+h1 span{color:var(--y)}
+header p{color:#cfcfcf;margin:0 0 28px;max-width:62ch}
+.hero{display:block;width:100%;max-width:960px;margin:0 auto;aspect-ratio:8/5}
+section{padding:40px 0;border-top:1px solid light-dark(#e6e6e6,#222)}
+h2{font-size:28px;line-height:1.1;font-weight:800;margin:0 0 6px}
+section p{margin:0 0 18px;color:var(--mute);max-width:68ch}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+figure{margin:0}
+figure img{display:block;width:100%;aspect-ratio:8/5;border-radius:14px;border:1px solid light-dark(#e2e2e2,#262626)}
+figcaption{font-size:14px;color:var(--mute);padding-top:8px}
+footer{padding:24px 0 48px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>The AI Loop: <span>animated logo options</span></h1>
+<p>Three options for the team to react to. In each one, a glowing dot laps the name once every 4 seconds, drawing the loop as it goes: one lap is one month. Each option comes on black and on white.</p>
+<img class="hero" src="gifs/S3B-pill-dark.gif" alt="Animated logo: a glowing yellow dot draws a level pill-shaped loop around The AI Loop on black">
+</div></header>
+<main class="wrap" id="list"></main>
+<footer class="wrap">Yellow is a stand-in (#FFC629) until we have the brand hex. Type is Inter.</footer>
+<script>
+{const V=[
+ ['S3B','Parallel loop','A level, pill-shaped track that runs above and below the name. The calmest of the three, and the easiest to use in a header.','S3B-pill'],
+ ['S3C','Parallel frame','The same loop with squarer corners, so it frames the name like a sign or a button.','S3C-frame'],
+ ['S3','Orbit','A wide, slightly tilted orbit around the name, so it feels like it\'s moving. The most energetic of the three.','S3-orbit']];
+ document.getElementById('list').innerHTML=V.map(([id,n,d,f])=>`<section id="${id.toLowerCase()}"><h2>${id} · ${n}</h2><p>${d}</p><div class="pair">
+ <figure><img src="gifs/${f}-dark.gif" alt="${n} animated logo on black" loading="lazy"><figcaption>On black</figcaption></figure>
+ <figure><img src="gifs/${f}-light.gif" alt="${n} animated logo on white" loading="lazy"><figcaption>On white</figcaption></figure></div></section>`).join('');}
+</script>
+</body>
+</html>
