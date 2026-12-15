@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" role="img" aria-label="The seal logo for The AI Loop"><rect width="640" height="400" fill="#fff"/>
+<circle cx="320" cy="180" r="140" fill="#FFC629" stroke="#111111" stroke-width="6"/><circle cx="320" cy="180" r="96" fill="#fff" stroke="#111111" stroke-width="4"/>
+<path id="n1p" d="M200,180 A120 120 0 1 1 440,180 A120 120 0 1 1 200,180" fill="none"/>
+<text font-family="Inter, 'Inter Display', Helvetica, Arial, sans-serif" font-weight="800" font-size="19" letter-spacing="2" fill="#111111"><textPath href="#n1p" textLength="728" lengthAdjust="spacing">THE AI LOOP ✦ ONE LIVE SESSION A MONTH ✦ STAY CURRENT ✦</textPath></text>
+<text x="320" y="200" text-anchor="middle" font-family="Inter, 'Inter Display', Helvetica, Arial, sans-serif" font-weight="900" font-size="72" letter-spacing="1" fill="#111111">AI</text>
+<text x="320" y="236" text-anchor="middle" font-family="Inter, 'Inter Display', Helvetica, Arial, sans-serif" font-weight="800" font-size="24" letter-spacing="8" fill="#111111">LOOP</text></svg>

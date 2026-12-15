@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" role="img" aria-label="The link logo for The AI Loop"><rect width="640" height="400" fill="#fff"/>
+<g transform="rotate(-20 320 160)">
+<rect x="170" y="118" width="220" height="84" rx="42" fill="none" stroke="#111111" stroke-width="24"/>
+<rect x="250" y="100" width="220" height="120" rx="60" fill="none" stroke="#111111" stroke-width="34"/>
+<rect x="250" y="100" width="220" height="120" rx="60" fill="none" stroke="#FFC629" stroke-width="20"/>
+<path d="M236,118 L300,118" stroke="#111111" stroke-width="24"/></g><text x="320" y="338" text-anchor="middle" font-family="Inter, 'Inter Display', Helvetica, Arial, sans-serif" font-weight="800" font-size="50" letter-spacing="-2" fill="#111111">The <tspan letter-spacing="1">AI</tspan> Loop</text></svg>
